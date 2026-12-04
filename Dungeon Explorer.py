@@ -14,6 +14,10 @@ def load_game(player):
         print("Error: No saved game found. Please start a new game.\n")
     return player
 
+def exit_game():
+    print("\nThank you for playing Dungeon Explorer! Goodbye!")
+    sys.exit()
+
 def main_menu(player):
     while True:
         print("===== MAIN MENU =====")
@@ -38,7 +42,12 @@ def main_menu(player):
             elif choice == 4:
                 save_game(player)
             elif choice == 5:
-                break
+                print("\nDon't forget to save before exiting!")
+                verify = input("Are you sure you want to quit? (y/n): ")
+                if verify.lower() == "y":
+                    exit_game()
+                else:
+                    print()
             else:
                 print("\nError: Invalid choice was entered. Please try again.\n")
         except ValueError:
@@ -267,12 +276,11 @@ def main():
                 main_menu(player)
                 break
             elif choice == 3:
-                break
+                exit_game()
             else:
                 print("\nError: Invalid choice was entered. Please try again.\n")
         except ValueError:
             print("\nError: Invalid Value - An integer must be entered here. Please try again.\n")
-    print("\nThank you for playing Dungeon Explorer! Goodbye!\n")
 
 if __name__ == "__main__":
     main()
