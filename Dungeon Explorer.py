@@ -6,10 +6,23 @@ def save_game(player):
     with open("dungeon_save.dat", "wb") as file:
         pickle.dump(player, file)
 
+    if player[3] >= 1:
+        print("\nSuccess! Your game has sucessfully been saved!")
+        while True:
+                verify = input("Do you want to continue playing? (y/n): ")
+                if verify.lower() == "n":
+                    exit_game()
+                elif verify.lower() == "y":
+                    print()
+                    break
+                else:
+                    print("\nError: Invalid choice was entered. Please try again.\n")
+                
 def load_game(player):
     try:
         with open("dungeon_save.dat", "rb") as file:
             player = pickle.load(file)
+            print(f"\nWelcome back to Dungeon Explorer, {player[0]}!\n")
     except FileNotFoundError:
         print("Error: No saved game found. Please start a new game.\n")
     return player
@@ -18,8 +31,11 @@ def exit_game():
     print("\nThank you for playing Dungeon Explorer! Goodbye!")
     sys.exit()
 
-def main_menu(player):
+def main_menu(player, inventory):
     while True:
+        if player[3] == 10:
+            won_game(player)
+            
         print("===== MAIN MENU =====")
         print(f"Player: {player[0]}")
         print(f"Health: {player[1]}")
@@ -34,11 +50,11 @@ def main_menu(player):
         try:
             choice = int(input("Enter your choice: "))
             if choice == 1:
-                explore_room(player)
+                explore_room(player, inventory)
             elif choice == 2:
-                view_inventory(player)
+                view_inventory(player, inventory)
             elif choice == 3:
-                use_healing_potion(player)
+                use_healing_potion(player, inventory)
             elif choice == 4:
                 save_game(player)
             elif choice == 5:
@@ -53,7 +69,7 @@ def main_menu(player):
         except ValueError:
             print("\nError: Invalid Value - An integer must be entered here. Please try again.\n")
 
-def explore_room(player):
+def explore_room(player, inventory):
     room = random.randint(1, 10)
 
     if room == 1:
@@ -79,10 +95,10 @@ def explore_room(player):
         main_menu(player)
     elif room >= 7 and room <= 10:
         player[3] += 1
-        combat(player)
-        main_menu(player)
+        combat(player, inventory)
+        main_menu(player, inventory)
 
-def combat(player):
+def combat(player, inventory):
     print("\nYou enter the next room...")
     monster = random.randint(1, 3)
     if monster == 1:
@@ -101,7 +117,7 @@ def combat(player):
                     print(f"\nYou attack the Goblin for {player_attack} damage!")
                     goblin_health -= player_attack
                     if goblin_health <= 0:
-                        victory(player, monster)
+                        victory(player, monster, inventory)
                         break
                     else:
                         print(f"Goblin Health: {goblin_health}")
@@ -128,6 +144,8 @@ def combat(player):
                             lost_game(player)
                         else:
                             print(f"Your Health: {player[1]}")
+                else:
+                    print("\nError: Invalid choice was entered. Please try again.\n")
         except ValueError:
             print("\nError: Invalid Value - An integer must be entered here. Please try again.\n")
     if monster == 2:
@@ -146,7 +164,7 @@ def combat(player):
                     print(f"\nYou attack the Skeleton for {player_attack} damage!")
                     skeleton_health -= player_attack
                     if skeleton_health <= 0:
-                        victory(player, monster)
+                        victory(player, monster, inventory)
                         break
                     else:
                         print(f"Skeleton Health: {skeleton_health}")
@@ -173,6 +191,8 @@ def combat(player):
                             lost_game(player)
                         else:
                             print(f"Your Health: {player[1]}")
+                else:
+                    print("\nError: Invalid choice was entered. Please try again.\n")
         except ValueError:
             print("\nError: Invalid Value - An integer must be entered here. Please try again.\n")
     if monster == 3:
@@ -191,7 +211,7 @@ def combat(player):
                     print(f"\nYou attack the Orc for {player_attack} damage!")
                     orc_health -= player_attack
                     if orc_health <= 0:
-                        victory(player, monster)
+                        victory(player, monster, inventory)
                         break
                     else:
                         print(f"Orc Health: {orc_health}")
@@ -219,14 +239,16 @@ def combat(player):
                             lost_game(player)
                         else:
                             print(f"Your Health: {player[1]}")
+                else:
+                    print("\nError: Invalid choice was entered. Please try again.\n")
         except ValueError:
             print("\nError: Invalid Value - An integer must be entered here. Please try again.\n")            
 
-def victory(player, monster):
+def victory(player, monster, inventory):
     print(f"The {monster} has been defeated!")
     print("You earned 10 gold!\n")
     player[2] += 10
-    main_menu(player)
+    main_menu(player, inventory)
 
 def lost_game(player):
     print("You have been defeated!\n")
@@ -237,17 +259,40 @@ def lost_game(player):
     print(f"Rooms Explored: {player[3]}")
     print(f"Total Gold: {player[2]}")
     print("You Lose!")
-    print("\nThank you for playing Dungeon Explorer! Goodbye!\n")
-    sys.exit()
+    
+    exit_game()
 
-def view_inventory(player):
-    pass
+def view_inventory(player, inventory):
+    if len(inventory) == 0:
+        print("\nThere is nothing in your inventory.")
+        print("Keep exploring rooms to find an item.\n")
 
-def use_healing_potion(player):
-    pass
+def use_healing_potion(player, inventory):
+    if len(inventory) == 0:
+        print("\nThere are no Healing Potions in your inventory.\n")
+    else:
+        print("\nYou used a Healing Potion!")
+        print("Health restored: ")
+        print(f"Current Health: {player[1]}")
+        print(f"Healing Potions Remaining: {len(inventory)}\n")
+
+def won_game(player):
+    print("As you find your way out of the 10th and final room, you see the exit.")
+    print("The bright light is blinding.\n")
+    print("================================")
+    print("        CONGRATULATIONS!        ")
+    print("================================")
+    print(f"{player[0]} has escaped the dungeon!")
+    print(f"Rooms Explored: {player[3]}")
+    print(f"Remaining Health: {player[1]}")
+    print(f"Total Gold: {player[2]}")
+    print("You Win!")
+
+    exit_game()
 
 def main():
     player = []
+    inventory = []
 
     while True:
         print("===== DUNGEON EXPLORER =====")
@@ -269,11 +314,11 @@ def main():
                 player.append(gold)
                 player.append(rooms_explored)
                 save_game(player)
-                main_menu(player)
+                main_menu(player, inventory)
                 break
             elif choice == 2:
                 player = load_game(player)
-                main_menu(player)
+                main_menu(player, inventory)
                 break
             elif choice == 3:
                 exit_game()
