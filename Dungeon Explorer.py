@@ -2,9 +2,12 @@ import pickle
 import random
 import sys
 
-def save_game(player):
+def save_game(player, inventory):
     with open("dungeon_save.dat", "wb") as file:
         pickle.dump(player, file)
+
+    with open("player_inventory.dat", "wb") as file:
+        pickle.dump(inventory, file)
 
     if player[3] >= 1:
         print("\nSuccess! Your game has sucessfully been saved!")
@@ -18,14 +21,22 @@ def save_game(player):
                 else:
                     print("\nError: Invalid choice was entered. Please try again.\n")
                 
-def load_game(player):
+def load_game(player, inventory):
     try:
         with open("dungeon_save.dat", "rb") as file:
             player = pickle.load(file)
             print(f"\nWelcome back to Dungeon Explorer, {player[0]}!\n")
     except FileNotFoundError:
         print("Error: No saved game found. Please start a new game.\n")
-    return player
+        main()
+
+    try:
+        with open("player_inventory.dat", "rb") as file:
+            inventory = pickle.load(file)
+    except FileNotFoundError:
+        print("Error: No saved inventory found. Starting with empty inventory.\n")
+
+    return player, inventory
 
 def exit_game():
     print("\nThank you for playing Dungeon Explorer! Goodbye!")
@@ -56,14 +67,17 @@ def main_menu(player, inventory):
             elif choice == 3:
                 use_healing_potion(player, inventory)
             elif choice == 4:
-                save_game(player)
+                save_game(player, inventory)
             elif choice == 5:
                 print("\nDon't forget to save before exiting!")
-                verify = input("Are you sure you want to quit? (y/n): ")
-                if verify.lower() == "y":
-                    exit_game()
-                else:
-                    print()
+                while True:
+                    verify = input("Are you sure you want to quit? (y/n): ")
+                    if verify.lower() == "y":
+                        exit_game()
+                    elif verify.lower() == "n":
+                        break
+                    else:
+                        print("\nError: Invalid choice was entered. Please try again.\n")
             else:
                 print("\nError: Invalid choice was entered. Please try again.\n")
         except ValueError:
@@ -77,13 +91,14 @@ def explore_room(player, inventory):
         print("\nYou enter the next room...")
         print("You enter a dark, empty room.")
         print("There is nothing here.\n")
-        main_menu(player)
+        main_menu(player, inventory)
     elif room >= 2 and room <= 3:
         player[3] += 1
         print("\nYou enter the next room...")
         print("You discovered a Healing Potion!")
         print("This potion has been added to your inventory.\n")
-        main_menu(player)
+        inventory.append("Healing Potion")
+        main_menu(player, inventory)
     elif room >= 4 and room <= 6:
         player[3] += 1
         treasure = random.randint(10, 30)
@@ -92,7 +107,7 @@ def explore_room(player, inventory):
         print("You discovered a treasure chest!")
         print(f"You found {treasure} gold!")
         print(f"Total Gold: {player[2]}\n")
-        main_menu(player)
+        main_menu(player, inventory)
     elif room >= 7 and room <= 10:
         player[3] += 1
         combat(player, inventory)
@@ -266,13 +281,25 @@ def view_inventory(player, inventory):
     if len(inventory) == 0:
         print("\nThere is nothing in your inventory.")
         print("Keep exploring rooms to find an item.\n")
+    else:
+        print("\n===== INVENTORY =====")
+        for i, item in enumerate(inventory, start=1):
+            print(f"{i}. {item}")
+        print(f"Total Items: {len(inventory)}\n")
 
 def use_healing_potion(player, inventory):
     if len(inventory) == 0:
         print("\nThere are no Healing Potions in your inventory.\n")
     else:
+        inventory.pop(0)
+        player[1] += 25
+        exceeded_health = 0
+        if player[1] > 100:
+            total_health = player[1]
+            exceeded_health = total_health - 100
+            player[1] = 100
         print("\nYou used a Healing Potion!")
-        print("Health restored: ")
+        print(f"Health restored: {25 - exceeded_health}")
         print(f"Current Health: {player[1]}")
         print(f"Healing Potions Remaining: {len(inventory)}\n")
 
@@ -313,11 +340,11 @@ def main():
                 player.append(health)
                 player.append(gold)
                 player.append(rooms_explored)
-                save_game(player)
+                save_game(player, inventory)
                 main_menu(player, inventory)
                 break
             elif choice == 2:
-                player = load_game(player)
+                player, inventory = load_game(player, inventory)
                 main_menu(player, inventory)
                 break
             elif choice == 3:
